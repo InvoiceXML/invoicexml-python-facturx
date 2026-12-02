@@ -17,7 +17,7 @@ pip install invoicexml-facturx
 
 ## Get an API key
 
-Sign up at [www.invoicexml.com/account/signup](https://www.invoicexml.com/account/signup) for a 30-day free trial with 100 credits. No credit card is needed. The client reads the key from the `INVOICEXML_API_KEY` environment variable, or you pass it as `api_key`.
+Sign up at [www.invoicexml.com/account/signup](https://www.invoicexml.com/account/signup) for a free trial. No credit card is needed. The client reads the key from the `INVOICEXML_API_KEY` environment variable, or you pass it as `api_key`.
 
 ## Create a Factur-X invoice
 
@@ -64,6 +64,7 @@ Totals and the VAT breakdown are calculated from the lines. The PDF is a Factur-
 | `extract_json(file)` | `POST /v1/extract/json` | `InvoiceDocument` |
 | `parse_json(file)` | `POST /v1/parse/json` | `ParsedInvoice`, to be checked by a person |
 | `extract_attachments(file)` | `POST /v1/extract/attachments` | ZIP of embedded documents (`bytes`) |
+| `extract_meta(file)` | `POST /v1/extract/meta` | `ExtractMetaResponse` |
 
 File parameters accept a path, the raw bytes of a PDF or XML document, or a `FileUpload`. The invoice and options also accept plain dicts in the API's JSON shape.
 
@@ -143,6 +144,18 @@ except InvoiceValidationError as e:
 ```
 
 Each finding carries the rule id (for example `BR-CO-10`), the layer (`xsd`, `en16931` or `cius`), a plain-language message, the field paths into your invoice, and the verbatim validator output.
+
+## Tell what a file is
+
+`extract_meta` tells what any file is, for example an attachment that reached your inbound mailbox: a Factur-X or ZUGFeRD PDF (`hybrid-pdf`), a CII or UBL e-invoice including XRechnung (`xml`), a regular PDF (`pdf`) or anything else (`other`). For an e-invoice it adds the syntax, the declared profile, the validation endpoint to call next and whether the invoice embeds attachments:
+
+```python
+meta = client.extract_meta("attachment.pdf")
+if meta.is_e_invoice:
+    print(meta.syntax, meta.profile, meta.validate_with, meta.has_attachments)
+```
+
+The type is read from the content, not the file name. A `"hybrid-pdf"` comes back with `validate_with` set to `/v1/validate/zugferd`, which runs the same checks as `validate_facturx`, so it can go straight there. See the [meta guide](https://www.invoicexml.com/docs/api/extract/meta).
 
 ## Validate incoming invoices
 
@@ -238,7 +251,7 @@ The client holds no connection state and is safe to share between threads. To se
 
 ## Examples
 
-The [examples](https://github.com/InvoiceXML/invoicexml-python-facturx/tree/main/examples) folder has one runnable script per common task: create a Factur-X invoice with your own PDF, create a CII and embed it, validate, render, convert, transform, parse with AI, and extract. Each one is a complete `main.py` you can read from top to bottom and adapt.
+The [examples](https://github.com/InvoiceXML/invoicexml-python-facturx/tree/main/examples) folder has one runnable script per common task: create a Factur-X invoice with your own PDF, create a CII and embed it, validate, render, convert, transform, parse with AI, extract, and tell what a file is. Each one is a complete `main.py` you can read from top to bottom and adapt.
 
 ## Why InvoiceXML
 

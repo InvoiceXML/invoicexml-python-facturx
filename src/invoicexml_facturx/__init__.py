@@ -23,6 +23,7 @@ from ._errors import (
 from ._files import FileInput, FileUpload
 from ._version import __version__
 from .emails import EmailMessage, EmailSendResult
+from .meta import ExtractMetaResponse
 from .models import *  # noqa: F401,F403
 from .models import __all__ as _model_names
 from .parsing import ParseConfidence, ParseConfidenceAreas, ParsedInvoice
@@ -42,6 +43,7 @@ __all__ = [
     "EmailMessage",
     "EmailSendResult",
     "ErrorCode",
+    "ExtractMetaResponse",
     "FileInput",
     "FileUpload",
     "InvoiceValidationError",

@@ -69,11 +69,24 @@ def attachments(stub: StubTransport) -> StubTransport:
     return stub.respond(200, ZIP, "application/zip")
 
 
+def meta(file_type: str, validate_with: str | None = None) -> Respond:
+    def respond(stub: StubTransport) -> StubTransport:
+        e_invoice = validate_with is not None
+        return stub.respond_json(200, {"type": file_type, "isEInvoice": e_invoice,
+                                       "syntax": "cii" if e_invoice else None,
+                                       "profile": "en16931" if e_invoice else None,
+                                       "customizationId": "urn:cen.eu:en16931:2017" if e_invoice else None,
+                                       "validateWith": validate_with, "hasAttachments": False})
+    return respond
+
+
 # The calls each example makes on the happy path, in order, with the response each one gets.
 CALLS: dict[str, list[tuple[str, Respond]]] = {
     "convert_ubl_to_facturx": [("/v1/convert/ubl/to/facturx", pdf)],
     "create_cii_and_embed": [("/v1/create/cii", xml), ("/v1/embed/facturx", pdf)],
     "create_facturx_with_own_pdf": [("/v1/create/facturx", pdf)],
+    "detect_file_type": [("/v1/extract/meta", meta("hybrid-pdf", "/v1/validate/zugferd")),
+                         ("/v1/validate/facturx", validated)],
     "extract_json_and_attachments": [("/v1/extract/json", extracted), ("/v1/extract/attachments", attachments)],
     "parse_pdf_invoice": [("/v1/parse/json", parsed)],
     "render_xml_to_pdf": [("/v1/render/xml/to/pdf", pdf)],
@@ -157,7 +170,7 @@ def run(path: Path, stub: StubTransport, tmp_path: Path, monkeypatch, capsys, *,
 
 
 def test_every_example_is_found():
-    assert len(EXAMPLES) == 8
+    assert len(EXAMPLES) == 9
     assert sorted(CALLS) == [name(path) for path in EXAMPLES]
 
 
@@ -226,3 +239,18 @@ def test_parse_example_prints_a_dash_for_a_missing_overall_score(stub, tmp_path,
     out = run(path, stub, tmp_path, monkeypatch, capsys)
 
     assert "Confidence overall: -\n" in out
+
+
+@pytest.mark.parametrize(("respond", "printed"), [
+    pytest.param(meta("pdf"), "not an e-invoice", id="no-e-invoice"),
+    pytest.param(meta("xml", "/v1/validate/cii"), "Validate this file with /v1/validate/cii.", id="unwrapped-route"),
+])
+def test_detect_example_stops_without_a_matching_validate_method(respond: Respond, printed: str, stub, tmp_path,
+                                                                 monkeypatch, capsys):
+    path = next(path for path in EXAMPLES if name(path) == "detect_file_type")
+    respond(stub)
+
+    out = run(path, stub, tmp_path, monkeypatch, capsys)
+
+    assert printed in out
+    assert [request.url.removeprefix(BASE_URL) for request in stub.requests] == ["/v1/extract/meta"]

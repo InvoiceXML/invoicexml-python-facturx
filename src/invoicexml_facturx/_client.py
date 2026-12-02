@@ -24,6 +24,7 @@ from ._errors import (
 from ._files import FileInput, FileUpload, to_upload
 from ._version import __version__
 from .emails import EmailMessage, EmailSendResult
+from .meta import ExtractMetaResponse
 from .models import CreateInvoiceRequest, InvoiceDocument, InvoiceOptions, PdfLanguage, RuleSet
 from .parsing import ParsedInvoice
 from .transport import Transport, TransportRequest, TransportResponse, UrllibTransport
@@ -410,6 +411,19 @@ class FacturXClient:
         :raises InvoiceXmlApiError: With ``ErrorCode.NO_ATTACHMENTS`` when the invoice carries none.
         """
         return self._post_form("/v1/extract/attachments", [("file", to_upload(file))]).body
+
+    def extract_meta(self, file: FileInput) -> ExtractMetaResponse:
+        """Tell what a file is: a ZUGFeRD or Factur-X PDF, a CII or UBL e-invoice (XRechnung
+        included), or a regular PDF or other file, with the declared profile, the validation
+        endpoint to call next and whether the invoice embeds attachments.
+
+        Any file type can be sent. The type is read from the content, not the name.
+
+        :param file: A path, the file bytes, or a :class:`FileUpload`.
+        :returns: What the file is.
+        """
+        response = self._post_form("/v1/extract/meta", [("file", to_upload(file))], accept_json=True)
+        return ExtractMetaResponse.from_dict(self._read_json(response, "/v1/extract/meta"))
 
     # ---------------------------------------------------------------- plumbing
 

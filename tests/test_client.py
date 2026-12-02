@@ -13,6 +13,7 @@ from invoicexml_facturx import (
     EmailMessage,
     EmailSendResult,
     ErrorCode,
+    ExtractMetaResponse,
     FacturXClient,
     FacturXProfile,
     FileUpload,
@@ -675,6 +676,54 @@ def test_extract_attachments_returns_zip(client, stub):
 
     assert client.extract_attachments(PDF) == b"PK\x03\x04"
     assert stub.last.url.endswith("/v1/extract/attachments")
+
+
+def test_extract_meta_describes_an_e_invoice(client, stub, tmp_path):
+    pdf = tmp_path / "facture.pdf"
+    pdf.write_bytes(PDF)
+    stub.respond_json(200, {"type": "hybrid-pdf", "isEInvoice": True, "syntax": "cii", "profile": "basic",
+                            "customizationId": "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic",
+                            "validateWith": "/v1/validate/zugferd", "hasAttachments": True})
+
+    meta = client.extract_meta(pdf)
+
+    r = stub.last
+    assert r.url == "https://api.invoicexml.com/v1/extract/meta"
+    assert r.header("Accept") == "application/json"
+    assert part_names(r) == ["file"]
+    assert 'name="file"; filename="facture.pdf"' in text(r)
+    assert meta == ExtractMetaResponse(type="hybrid-pdf", is_e_invoice=True, syntax="cii", profile="basic",
+                                       customization_id="urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic",
+                                       validate_with="/v1/validate/zugferd", has_attachments=True)
+
+
+def test_extract_meta_describes_any_other_file(client, stub):
+    stub.respond_json(200, {"type": "other", "isEInvoice": False, "syntax": None, "profile": None,
+                            "customizationId": None, "validateWith": None, "hasAttachments": False})
+
+    meta = client.extract_meta(FileUpload("photo.png", b"PNG", "image/png"))
+
+    assert 'filename="photo.png"' in text(stub.last)
+    assert "Content-Type: image/png" in text(stub.last)
+    assert meta == ExtractMetaResponse(type="other", is_e_invoice=False)
+
+
+def test_extract_meta_is_retried_after_a_rate_limit(client, stub, sleeps):
+    stub.respond_json(429, {"title": "Too many requests", "errorCode": 4019}, Retry_After="1")
+    stub.respond_json(200, {"type": "pdf", "isEInvoice": False, "hasAttachments": False})
+
+    assert client.extract_meta(PDF).type == "pdf"
+    assert sleeps == [1.0]
+    assert len(stub.requests) == 2
+
+
+def test_extract_meta_of_a_damaged_pdf_surfaces_its_error_code(client, stub):
+    stub.respond_json(400, {"title": "The PDF cannot be opened", "errorCode": 4007})
+
+    with pytest.raises(InvoiceXmlApiError) as info:
+        client.extract_meta(PDF)
+
+    assert info.value.error_code == ErrorCode.PDF_ERROR
 
 
 # -------------------------------------------------------------------- parse
