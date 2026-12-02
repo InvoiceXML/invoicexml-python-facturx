@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
+- Add `extract_meta`, which tells what a file is (a ZUGFeRD or Factur-X PDF, a CII or UBL e-invoice with XRechnung included, or a regular PDF or other file), with the declared profile, the validation endpoint to call next and whether the invoice embeds attachments. A file that is no e-invoice is a normal result, not an error.
+- Add the `detect_file_type` example: detect a file and validate an e-invoice with the matching method.
 - Add `InvoiceTypeCode.SELF_BILLED_CREDIT_NOTE` (261) and `InvoiceTypeCode.SELF_BILLED_PREPAYMENT_INVOICE` (500).
 
 ## 0.5.0
