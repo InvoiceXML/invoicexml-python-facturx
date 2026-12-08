@@ -10,6 +10,7 @@ from pathlib import Path
 from invoicexml_facturx import (
     BuyerParty,
     BuyerPostalAddress,
+    CiiSchema,
     FacturXClient,
     FileUpload,
     InvoiceDocument,
@@ -68,8 +69,10 @@ def main() -> None:
     )
 
     try:
-        # 1. Build the CII XML from the invoice data. Language words the default texts, such as the payment terms.
+        # 1. Build the CII XML from the invoice data. The schema validates it against the Factur-X profile schema, and the
+        #    language words the default texts, such as the payment terms.
         cii = client.create_cii(invoice, InvoiceOptions(
+            schema=CiiSchema.FACTURX,
             language=PdfLanguage.FR,
             # rules=[RuleSet.BR_FR],  # optional: also check the French BR-FR rules (they need more data, see the README)
         ))

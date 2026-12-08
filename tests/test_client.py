@@ -10,6 +10,7 @@ import pytest
 from conftest import fixture, sample_invoice
 from invoicexml_facturx import (
     AuthenticationError,
+    CiiSchema,
     EmailMessage,
     EmailSendResult,
     ErrorCode,
@@ -161,6 +162,15 @@ def test_create_cii_sends_rules_and_language(client, stub):
     client.create_cii(sample_invoice(), InvoiceOptions(rules=[RuleSet.BR_FR], language=PdfLanguage.FR))
 
     assert json.loads(stub.last.body)["options"] == {"rules": ["br-fr"], "language": "FR"}
+
+
+def test_create_cii_sends_schema(client, stub):
+    stub.respond(200, XML, "application/xml")
+
+    client.create_cii(sample_invoice(), InvoiceOptions(schema=CiiSchema.FACTURX))
+
+    assert stub.last.url.endswith("/v1/create/cii")
+    assert json.loads(stub.last.body)["options"] == {"schema": "facturx"}
 
 
 def test_create_ubl_sends_profile_rules_and_language(client, stub):

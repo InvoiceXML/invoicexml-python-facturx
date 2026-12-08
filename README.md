@@ -98,11 +98,11 @@ pdf = client.create_facturx(invoice)
 To keep the PDF your own system prints, create the CII XML from the same invoice object and embed it into that PDF. The XML declares the EN 16931 profile, so `embed_facturx` takes it as is:
 
 ```python
-xml = client.create_cii(invoice, InvoiceOptions(rules=[RuleSet.BR_FR], language=PdfLanguage.FR))
+xml = client.create_cii(invoice, InvoiceOptions(schema=CiiSchema.FACTURX, rules=[RuleSet.BR_FR], language=PdfLanguage.FR))
 pdf = client.embed_facturx("my-invoice.pdf", FileUpload.xml(xml), rules=[RuleSet.BR_FR])
 ```
 
-`language` sets the default texts written into the XML, such as the payment terms. See the [create CII guide](https://www.invoicexml.com/docs/api/create/cii).
+`schema` sets the schema the XML is validated against, generic UN/CEFACT CII D16B when omitted. `language` sets the default texts written into the XML, such as the payment terms. See the [create CII guide](https://www.invoicexml.com/docs/api/create/cii).
 
 ## Create a UBL invoice
 

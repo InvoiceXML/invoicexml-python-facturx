@@ -23,6 +23,16 @@
       "doc": "Extra national rule sets, validated on top of the rules of the profile an invoice declares.",
       "values": { "BR_FR": "br-fr" },
       "valueDocs": { "BR_FR": "The BR-FR rules of the French e-invoicing mandate. Needs at least the BASIC profile." }
+    },
+    "InvoiceOptions.schema": {
+      "type": "CiiSchema",
+      "doc": "Schema the CII of ``create_cii`` is validated against.",
+      "values": { "D16B": "d16b", "ZUGFERD": "zugferd", "FACTURX": "facturx" },
+      "valueDocs": {
+        "D16B": "Generic UN/CEFACT CII D16B schema (the default).",
+        "ZUGFERD": "ZUGFeRD profile schema.",
+        "FACTURX": "Factur-X profile schema."
+      }
     }
   },
   "propertyDocs": {
@@ -30,6 +40,7 @@
     "CreateInvoiceRequest.options": "Optional rendering and processing settings. Defaults apply when omitted.",
     "InvoiceOptions.profile": "UBL profile of ``create_ubl``: picks the CustomizationID the XML declares and the rule set the invoice is validated against. ``UblProfile.PEPPOL_BIS_3`` when omitted. Ignored by the other create methods.",
     "InvoiceOptions.rules": "Extra rule sets to validate the invoice against, on top of the rules of its declared profile and without changing that profile. ``RuleSet.BR_FR`` applies the French mandate's BR-FR rules and, on Factur-X and CII, needs at least the BASIC profile. Violations reject the request with the official rule identifiers.",
+    "InvoiceOptions.schema": "Schema the produced CII is validated against. ``CiiSchema.D16B`` (the default) uses the generic UN/CEFACT CII D16B schema. ``CiiSchema.ZUGFERD`` or ``CiiSchema.FACTURX`` uses the ZUGFeRD / Factur-X schema of the profile declared in ``specification_id``, as ``create_facturx`` does. Ignored by the other create methods.",
     "InvoiceOptions.language": "Language of the rendered PDF template and of the default texts written into the XML when the invoice leaves them empty, such as the payment terms. English when omitted.",
     "InvoiceOptions.brandColor": "Primary brand colour in ``#RRGGBB`` form, applied to headings and accent backgrounds of the rendered PDF template. Body text is never recoloured.",
     "InvoiceOptions.pdfUrl": "Public http(s) URL of your own PDF to use as the visual layer. The generated XML is embedded into that PDF instead of the rendered template, so ``language``, ``brand_color``, ``logo_url`` and ``include_advanced_properties`` are ignored. Ignored by the XML create methods.",

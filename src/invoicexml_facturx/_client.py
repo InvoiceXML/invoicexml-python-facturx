@@ -116,12 +116,14 @@ class FacturXClient:
         """Create a plain UN/CEFACT CII invoice XML, without a PDF.
 
         The XML declares the EN 16931 profile, so :meth:`embed_facturx` takes it as is
-        to turn your own PDF into a Factur-X invoice. Totals and the VAT breakdown are
-        calculated from the lines when omitted.
+        to turn your own PDF into a Factur-X invoice. ``options.schema`` sets the schema
+        it is validated against, generic UN/CEFACT CII D16B when omitted. Totals and
+        the VAT breakdown are calculated from the lines when omitted.
 
         :param invoice: The invoice, as a model or a dict in the API's JSON shape.
-        :param options: Extra rule sets such as ``RuleSet.BR_FR``, and the ``language`` of
-            default texts such as the payment terms. The PDF settings are ignored.
+        :param options: The ``schema``, extra rule sets such as ``RuleSet.BR_FR``, and the
+            ``language`` of default texts such as the payment terms. The PDF settings are
+            ignored.
         :returns: The XML document.
         :raises InvoiceValidationError: The invoice violates the rule set.
         """
