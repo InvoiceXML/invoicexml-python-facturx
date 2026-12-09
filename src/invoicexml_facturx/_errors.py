@@ -62,6 +62,8 @@ class ErrorCode(enum.IntEnum):
     """The request exceeded the processing time limit (HTTP 503)."""
     TOTALS_MISMATCH = 4024
     """The amounts read from the PDF do not add up to its printed total. Billed; correct invoiceData and create the invoice from it."""
+    TOO_MANY_PAGES = 4025
+    """The PDF has more pages than AI extraction reads. The error detail names the page count and the limit."""
 
 
 class InvoiceXmlError(Exception):
