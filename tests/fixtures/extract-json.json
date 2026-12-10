@@ -22,7 +22,13 @@
       "name": "Librairie Grand Siecle SAS",
       "postalAddress": { "city": "Paris", "country": "FR" }
     },
-    "paymentDetails": { "paymentMeansCode": "58", "paymentAccountIdentifier": "FR7630006000011234567890189" },
+    "paymentDetails": {
+      "paymentMeansCode": "58",
+      "paymentAccounts": [
+        { "paymentAccountIdentifier": "FR7630006000011234567890189", "paymentAccountName": "Atelier Numerique SARL", "bic": "BDFEFRPPXXX" },
+        { "paymentAccountIdentifier": "FR7630004000031234567890143" }
+      ]
+    },
     "totals": { "grandTotalAmount": 3541.50, "duePayableAmount": 3541.50 },
     "vatBreakdowns": [
       { "taxableAmount": 2160.00, "taxAmount": 432.00, "categoryCode": "S", "rate": 20 },

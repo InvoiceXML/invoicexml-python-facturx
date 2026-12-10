@@ -134,13 +134,16 @@
     "categoryCode": "Invoiced item VAT category code.",
     "rate": "Invoiced item VAT rate."
   },
+  "PaymentAccount": {
+    "paymentAccountIdentifier": "Payment account identifier. IBAN or proprietary account number.",
+    "paymentAccountName": "Payment account name.",
+    "bic": "Payment service provider identifier. BIC of the payee's payment service provider."
+  },
   "PaymentDetails": {
     "paymentMeansCode": "Payment means type code.",
     "paymentMeansText": "Payment means text.",
     "remittanceInformation": "Remittance information.",
-    "paymentAccountIdentifier": "Payment account identifier. IBAN or proprietary account number.",
-    "paymentAccountName": "Payment account name.",
-    "bic": "Payment service provider identifier. BIC of the payee's payment service provider.",
+    "paymentAccounts": "Payee bank accounts for credit transfer, in the order they are listed. The first is the main account, the one the payment QR code points at.",
     "mandateReference": "Mandate reference identifier.",
     "creditorIdentifier": "SEPA creditor identifier of the seller, for SEPA direct debit (payment means code 59), for example ``\"DE98ZZZ09999999999\"``.",
     "debitedAccountIdentifier": "IBAN of the buyer's account to be debited by direct debit, for example ``\"DE02120300000000202051\"``.",

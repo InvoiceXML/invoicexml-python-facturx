@@ -16,6 +16,11 @@ serializes them. These wire-format corrections are applied here, in one place:
 * PaymentDetails.paymentMeansCode is untyped; it is a UNTDID 4461 string code.
 * InvoiceDocument.notes is an untyped array; each entry is an InvoiceNote object
   ({ note, subjectCode }), and the API also accepts a bare string.
+
+Fields that moved into a list stay as deprecated aliases of the list's first
+entry ("firstEntryAliases" in tools/generator-config.json): a constructor keyword
+and an attribute that warn, are never serialized, and are emitted whether or not
+the schema still lists them.
 """
 
 from __future__ import annotations
@@ -61,6 +66,7 @@ CLASS_DOCS = {
     "DeliveryPostalAddress": "Deliver-to address.",
     "InvoicingPeriod": "Invoicing period.",
     "PaymentDetails": "Payment instructions and payment terms.",
+    "PaymentAccount": "A payee bank account for credit transfer.",
     "DocumentLevelAllowance": "Document level allowance.",
     "DocumentLevelCharge": "Document level charge.",
     "DocumentTotals": "Document totals. Calculated from the lines when omitted.",
@@ -185,7 +191,10 @@ def main() -> None:
         "type": "object", "required": ["note"],
         "properties": {"note": {"type": ["null", "string"]}, "subjectCode": {"type": ["null", "string"]}}}
 
-    excluded = config.get("excludeProperties", {})
+    aliases = config.get("firstEntryAliases", {})
+    excluded = {name: list(fields) for name, fields in config.get("excludeProperties", {}).items()}
+    for name, alias in aliases.items():
+        excluded.setdefault(name, []).extend(alias["fields"])
     enums = config.get("stringEnums", {})
     prop_docs = config.get("propertyDocs", {})
 
@@ -253,10 +262,10 @@ def main() -> None:
                       'Python; the API reports missing required fields as findings.\n"""\n\n'
                       "from __future__ import annotations\n\n"
                       "import enum\n"
-                      "from dataclasses import dataclass\n"
+                      "from dataclasses import InitVar, dataclass\n"
                       "from datetime import date\n"
                       "from typing import ClassVar\n\n"
-                      "from ._serde import FieldSpec, Model, Number\n\n\n"]
+                      "from ._serde import FieldSpec, FirstEntryAlias, Model, Number\n\n\n"]
 
     exports: list[str] = ["Number"]
 
@@ -318,10 +327,23 @@ def main() -> None:
             if parts:
                 lines.append(f'    """{" ".join(parts)}"""')
             specs.append(f'        FieldSpec("{attr}", "{p}", {kind}),')
+            alias = aliases.get(name)
+            if alias and p == alias["list"]:
+                for legacy in map(snake, alias["fields"]):
+                    lines.append(f'    {legacy}: InitVar[str | None] = FirstEntryAlias("{attr}", "{alias["entryType"]}")')
+                    lines.append(f'    """Deprecated: use ``{attr}[0].{legacy}`` instead. '
+                                 'It will be removed in the next major version."""')
         lines.append("")
         lines.append("    _FIELDS: ClassVar[tuple[FieldSpec, ...]] = (")
         lines.extend(specs)
         lines.append("    )")
+        if name in aliases:
+            legacy_attrs = [snake(f) for f in aliases[name]["fields"]]
+            params = ", ".join(f"{a}: str | None" for a in legacy_attrs)
+            lines.append("")
+            lines.append(f"    def __post_init__(self, {params}) -> None:")
+            for a in legacy_attrs:
+                lines.append(f'        vars({name})["{a}"].init(self, {a})')
         out.append("\n".join(lines) + "\n\n\n")
         exports.append(name)
 

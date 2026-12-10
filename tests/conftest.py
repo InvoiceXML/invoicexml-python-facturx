@@ -15,6 +15,7 @@ from invoicexml_facturx import (
     InvoiceLine,
     ItemInformation,
     LineVatInformation,
+    PaymentAccount,
     PaymentDetails,
     PriceDetails,
     SellerLegalRegistration,
@@ -45,7 +46,7 @@ def sample_invoice() -> InvoiceDocument:
             name="Librairie Grand Siecle SAS",
             postal_address=BuyerPostalAddress(line1="5 Boulevard Saint-Germain", city="Paris", post_code="75005", country="FR"),
         ),
-        payment_details=PaymentDetails(payment_account_identifier="FR7630006000011234567890189"),
+        payment_details=PaymentDetails(payment_accounts=[PaymentAccount(payment_account_identifier="FR7630006000011234567890189")]),
         lines=[
             InvoiceLine(quantity=12, item=ItemInformation(name="Maintenance applicative"),
                         price_details=PriceDetails(net_price=Decimal("180.00")), vat_information=LineVatInformation(rate=20)),

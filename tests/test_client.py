@@ -70,6 +70,7 @@ def test_create_facturx_posts_json_and_returns_pdf(client, stub):
     assert invoice["invoiceNumber"] == "FA-2026-0042"
     assert invoice["issueDate"] == "2026-09-01"
     assert invoice["seller"]["legalRegistration"] == {"identifier": "123456789", "schemeId": "0002"}
+    assert invoice["paymentDetails"] == {"paymentAccounts": [{"paymentAccountIdentifier": "FR7630006000011234567890189"}]}
     assert '"netPrice":4.50' in text(r)
     assert '"rate":5.5' in text(r)
     assert "options" not in sent
@@ -676,6 +677,10 @@ def test_extract_json_returns_the_invoice_model(client, stub):
     assert invoice.notes[1].subject_code == "AAB"
     assert invoice.seller.legal_registration.scheme_id == "0002"
     assert invoice.payment_details.payment_means_code == "58"
+    accounts = invoice.payment_details.payment_accounts
+    assert [a.payment_account_identifier for a in accounts] == ["FR7630006000011234567890189", "FR7630004000031234567890143"]
+    assert accounts[0].bic == "BDFEFRPPXXX"
+    assert accounts[1].bic is None
     assert invoice.totals.grand_total_amount == Decimal("3541.50")
     assert invoice.vat_breakdowns[1].rate == Decimal("5.5")
     assert invoice.supporting_documents[0].attachment == b"hello"

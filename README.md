@@ -33,14 +33,14 @@ invoice = InvoiceDocument(
                        postal_address=SellerPostalAddress(line1="18 Rue de la Republique", city="Lyon", post_code="69002", country="FR")),
     buyer=BuyerParty(name="Librairie Grand Siecle SAS",
                      postal_address=BuyerPostalAddress(line1="5 Boulevard Saint-Germain", city="Paris", post_code="75005", country="FR")),
-    payment_details=PaymentDetails(payment_account_identifier="FR7630006000011234567890189"),
+    payment_details=PaymentDetails(payment_accounts=[PaymentAccount(payment_account_identifier="FR7630006000011234567890189")]),
     lines=[InvoiceLine(quantity=12, item=ItemInformation(name="Maintenance applicative"),
                        price_details=PriceDetails(net_price="180.00"), vat_information=LineVatInformation(rate=20))],
 )
 Path("facture-facturx.pdf").write_bytes(client.create_facturx(invoice, InvoiceOptions(language=PdfLanguage.FR)))
 ```
 
-Totals and the VAT breakdown are calculated from the lines. The PDF is a Factur-X PDF/A-3 with the EN 16931 profile and the CII XML embedded as `factur-x.xml`. Amounts accept `Decimal`, `int`, `float` or a numeric string, and are sent as exact JSON numbers.
+Totals and the VAT breakdown are calculated from the lines. List one or more bank accounts in `payment_accounts`; the first is the main account. The PDF is a Factur-X PDF/A-3 with the EN 16931 profile and the CII XML embedded as `factur-x.xml`. Amounts accept `Decimal`, `int`, `float` or a numeric string, and are sent as exact JSON numbers.
 
 ## API surface
 

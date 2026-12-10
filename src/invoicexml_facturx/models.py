@@ -8,11 +8,11 @@ Python; the API reports missing required fields as findings.
 from __future__ import annotations
 
 import enum
-from dataclasses import dataclass
+from dataclasses import InitVar, dataclass
 from datetime import date
 from typing import ClassVar
 
-from ._serde import FieldSpec, Model, Number
+from ._serde import FieldSpec, FirstEntryAlias, Model, Number
 
 
 class PdfLanguage(str, enum.Enum):
@@ -519,6 +519,27 @@ class InvoicingPeriod(Model):
 
 
 @dataclass(kw_only=True)
+class PaymentAccount(Model):
+    """A payee bank account for credit transfer.
+
+    Required by the API: ``payment_account_identifier``.
+    """
+
+    payment_account_identifier: str | None = None
+    """Payment account identifier. IBAN or proprietary account number. Required."""
+    payment_account_name: str | None = None
+    """Payment account name."""
+    bic: str | None = None
+    """Payment service provider identifier. BIC of the payee's payment service provider."""
+
+    _FIELDS: ClassVar[tuple[FieldSpec, ...]] = (
+        FieldSpec("payment_account_identifier", "paymentAccountIdentifier", "str"),
+        FieldSpec("payment_account_name", "paymentAccountName", "str"),
+        FieldSpec("bic", "bic", "str"),
+    )
+
+
+@dataclass(kw_only=True)
 class PaymentDetails(Model):
     """Payment instructions and payment terms."""
 
@@ -528,12 +549,14 @@ class PaymentDetails(Model):
     """Payment means text."""
     remittance_information: str | None = None
     """Remittance information."""
-    payment_account_identifier: str | None = None
-    """Payment account identifier. IBAN or proprietary account number."""
-    payment_account_name: str | None = None
-    """Payment account name."""
-    bic: str | None = None
-    """Payment service provider identifier. BIC of the payee's payment service provider."""
+    payment_accounts: list[PaymentAccount] | None = None
+    """Payee bank accounts for credit transfer, in the order they are listed. The first is the main account, the one the payment QR code points at."""
+    payment_account_identifier: InitVar[str | None] = FirstEntryAlias("payment_accounts", "PaymentAccount")
+    """Deprecated: use ``payment_accounts[0].payment_account_identifier`` instead. It will be removed in the next major version."""
+    payment_account_name: InitVar[str | None] = FirstEntryAlias("payment_accounts", "PaymentAccount")
+    """Deprecated: use ``payment_accounts[0].payment_account_name`` instead. It will be removed in the next major version."""
+    bic: InitVar[str | None] = FirstEntryAlias("payment_accounts", "PaymentAccount")
+    """Deprecated: use ``payment_accounts[0].bic`` instead. It will be removed in the next major version."""
     mandate_reference: str | None = None
     """Mandate reference identifier."""
     creditor_identifier: str | None = None
@@ -547,14 +570,17 @@ class PaymentDetails(Model):
         FieldSpec("payment_means_code", "paymentMeansCode", "str"),
         FieldSpec("payment_means_text", "paymentMeansText", "str"),
         FieldSpec("remittance_information", "remittanceInformation", "str"),
-        FieldSpec("payment_account_identifier", "paymentAccountIdentifier", "str"),
-        FieldSpec("payment_account_name", "paymentAccountName", "str"),
-        FieldSpec("bic", "bic", "str"),
+        FieldSpec("payment_accounts", "paymentAccounts", ("list", ("model", "PaymentAccount"))),
         FieldSpec("mandate_reference", "mandateReference", "str"),
         FieldSpec("creditor_identifier", "creditorIdentifier", "str"),
         FieldSpec("debited_account_identifier", "debitedAccountIdentifier", "str"),
         FieldSpec("payment_terms", "paymentTerms", "str"),
     )
+
+    def __post_init__(self, payment_account_identifier: str | None, payment_account_name: str | None, bic: str | None) -> None:
+        vars(PaymentDetails)["payment_account_identifier"].init(self, payment_account_identifier)
+        vars(PaymentDetails)["payment_account_name"].init(self, payment_account_name)
+        vars(PaymentDetails)["bic"].init(self, bic)
 
 
 @dataclass(kw_only=True)
@@ -1102,6 +1128,7 @@ __all__ = [
     "LineObjectIdentifier",
     "LineVatInformation",
     "Number",
+    "PaymentAccount",
     "PaymentDetails",
     "PdfLanguage",
     "PrecedingInvoiceReference",

@@ -6,6 +6,7 @@ import base64
 import enum
 import json
 import sys
+import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -51,6 +52,65 @@ class Model:
             if value is not None:
                 kwargs[spec.attr] = _load(spec.kind, value, cls)
         return cls(**kwargs)
+
+
+class FirstEntryAlias:
+    """A deprecated attribute that stands for the same-named field of the first
+    entry of a list field.
+
+    Reading returns that field of the first entry, or ``None`` when the list is
+    missing or empty. Setting writes it, creating the list and the entry when
+    needed; setting ``None`` when there is no entry changes nothing. The alias is
+    never serialized: only the list travels in JSON.
+
+    Declared as the default of an ``InitVar``, so the alias is also a constructor
+    keyword; the generated ``__post_init__`` hands that value to ``init``.
+    """
+
+    def __init__(self, list_attr: str, entry_type: str) -> None:
+        self.list_attr = list_attr
+        self.entry_type = entry_type
+        self.name = ""
+
+    def __set_name__(self, owner: type, name: str) -> None:
+        self.name = name
+        self.owner_name = owner.__name__
+
+    def __get__(self, obj: Any, owner: type | None = None) -> Any:
+        if obj is None:
+            return None  # the default of the constructor keyword
+        self._warn(stacklevel=3)
+        entries = getattr(obj, self.list_attr)
+        return getattr(entries[0], self.name) if entries else None
+
+    def __set__(self, obj: Any, value: Any) -> None:
+        self._warn(stacklevel=3)
+        self._assign(obj, value)
+
+    def init(self, obj: Any, value: Any) -> None:
+        """Apply a constructor keyword; called from ``__post_init__``."""
+        if value is not None:
+            self._warn(stacklevel=5)
+            self._assign(obj, value)
+
+    def _assign(self, obj: Any, value: Any) -> None:
+        entries = getattr(obj, self.list_attr)
+        if not entries:
+            if value is None:
+                return
+            if entries is None:
+                entries = []
+                setattr(obj, self.list_attr, entries)
+            entries.append(_resolve(obj, self.entry_type)())
+        setattr(entries[0], self.name, value)
+
+    def _warn(self, stacklevel: int) -> None:
+        warnings.warn(
+            f"{self.owner_name}.{self.name} is deprecated; use {self.list_attr}[0].{self.name} instead. "
+            "It will be removed in the next major version.",
+            DeprecationWarning,
+            stacklevel=stacklevel,
+        )
 
 
 def _resolve(owner: Any, name: str) -> Any:
