@@ -12,6 +12,8 @@ LAYER_EN16931 = "en16931"
 """Layer of EN 16931 business rule findings."""
 LAYER_CIUS = "cius"
 """Layer of national CIUS findings, such as the French BR-FR rules."""
+LAYER_PDFA = "pdfa"
+"""Layer of PDF/A-3 findings on the file of a Factur-X PDF."""
 
 
 def _extra(data: Mapping[str, Any], known: set[str]) -> dict[str, Any]:
@@ -30,7 +32,7 @@ class ValidationFinding:
     rule: str | None = None
     """The rule identifier, for example ``"BR-CO-10"``. ``None`` for request model errors."""
     layer: str | None = None
-    """``"xsd"``, ``"en16931"`` or ``"cius"``. ``None`` for request model errors."""
+    """``"xsd"``, ``"en16931"``, ``"cius"`` or ``"pdfa"``. ``None`` for request model errors."""
     line: int | None = None
     """The 1-based invoice line number, or ``None`` for document level findings."""
     fields: list[str] = field(default_factory=list)
@@ -67,12 +69,15 @@ class ValidationData:
     """The slug of the applied profile, for example ``"en16931"``, ``"basic"`` or ``"extended"``."""
     customization_id: str | None = None
     """The specification identifier the document declares."""
+    pdfa_valid: bool | None = None
+    """Whether the uploaded PDF file itself is a valid PDF/A-3. ``None`` when the file was not checked, as for XML uploads."""
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> ValidationData:
         return cls(has_embedded_xml=data.get("hasEmbeddedXml"), schema_valid=data.get("schemaValid"),
                    schematron_valid=data.get("schematronValid"), conformance_level=data.get("conformanceLevel"),
-                   profile=data.get("profile"), customization_id=data.get("customizationId"))
+                   profile=data.get("profile"), customization_id=data.get("customizationId"),
+                   pdfa_valid=data.get("pdfaValid"))
 
 
 @dataclass
@@ -128,7 +133,7 @@ class ValidationResult:
     detail: str | None = None
     """A one-sentence summary of the verdict."""
     data: ValidationData = field(default_factory=ValidationData)
-    """Schema and Schematron verdicts, conformance level, profile and declared identifier."""
+    """Schema, Schematron and PDF/A-3 verdicts, conformance level, profile and declared identifier."""
     errors: list[ValidationFinding] = field(default_factory=list)
     """The blocking findings."""
     warnings: list[ValidationFinding] = field(default_factory=list)

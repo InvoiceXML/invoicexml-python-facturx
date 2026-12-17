@@ -1,0 +1,36 @@
+{
+  "valid": false,
+  "detail": "The embedded XML is valid, but the PDF is not a valid PDF/A-3 document.",
+  "data": {
+    "hasEmbeddedXml": true,
+    "pdfaValid": false,
+    "schemaValid": true,
+    "schematronValid": true,
+    "conformanceLevel": "EN16931",
+    "profile": "en16931",
+    "customizationId": "urn:cen.eu:en16931:2017"
+  },
+  "errors": [
+    {
+      "rule": "PDFA-6.3.2-2",
+      "layer": "pdfa",
+      "line": null,
+      "message": "If present, the F key's Print flag bit shall be set to 1 and its Hidden, Invisible, ToggleNoView, and NoView flag bits shall be set to 0",
+      "btCodes": [],
+      "fields": [],
+      "raw": "[PDFA-6.3.2-2] PDFA: ISO 19005-3:2012, clause 6.3.2, test 2, 1 failed check"
+    }
+  ],
+  "warnings": [],
+  "report": [
+    {
+      "name": "Invoice number",
+      "section": "header",
+      "path": "invoiceNumber",
+      "value": "FA-2026-0042",
+      "isValid": true,
+      "errors": [],
+      "warnings": []
+    }
+  ]
+}

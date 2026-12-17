@@ -32,7 +32,7 @@ from invoicexml_facturx import (
     UblProfile,
     ValidationReport,
 )
-from invoicexml_facturx.validation import LAYER_EN16931
+from invoicexml_facturx.validation import LAYER_EN16931, LAYER_PDFA
 
 PDF = b"%PDF-1.7 stub"
 XML = '<?xml version="1.0"?><rsm:CrossIndustryInvoice/>'
@@ -196,6 +196,7 @@ def test_validate_facturx_uploads_path_and_parses_result(client, stub, tmp_path)
     assert result.valid
     assert result.data.profile == "en16931"
     assert result.data.has_embedded_xml is True
+    assert result.data.pdfa_valid is None, "a verdict without the key leaves it unset"
     assert result.report[0].path == "invoiceNumber"
     r = stub.last
     assert r.url.endswith("/v1/validate/facturx")
@@ -226,6 +227,21 @@ def test_invalid_invoice_is_a_result_not_an_exception(client, stub):
     assert result.errors[0].fields == ["totals.sumOfLineNetAmounts"]
     assert result.warnings[0].line == 2
     assert not result.report[0].is_valid
+
+
+def test_validate_facturx_reports_a_pdf_that_is_not_pdfa3(client, stub):
+    stub.respond_json(200, fixture("validate-facturx-pdfa-invalid.json"))
+
+    result = client.validate_facturx(PDF)
+
+    assert not result.valid
+    assert result.data.pdfa_valid is False
+    assert result.data.schema_valid is True
+    assert result.data.schematron_valid is True
+    assert result.errors[0].rule == "PDFA-6.3.2-2"
+    assert result.errors[0].layer == LAYER_PDFA
+    assert result.errors[0].fields == []
+    assert result.report[0].is_valid
 
 
 @pytest.mark.parametrize("header, valid", [("true", True), ("false", False), ("False", False), ("maybe", None)])

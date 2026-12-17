@@ -170,6 +170,8 @@ if not result.valid:
 
 The result also carries the detected profile, the schema and Schematron verdicts, and a field report with one row per invoice field.
 
+For a Factur-X PDF, the file itself is checked against PDF/A-3 as well, the file format Factur-X builds on. `result.data.pdfa_valid` tells the result: `False` makes the invoice not valid, and `None` means the file was not checked. Findings with the layer `pdfa` name the PDF/A-3 rules the file breaks, for example `PDFA-6.3.2-1`.
+
 ## Validation report
 
 `validate_facturx_report` runs the same checks and returns a printable PDF report with the verdict. It takes the same `rules` as `validate_facturx`, and `validation_language` words the whole report in `en`, `de` or `fr`:
