@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- `validate_facturx` reports the PDF/A-3 check of the PDF file itself: `ValidationData.pdfa_valid` is `True`, `False`, or `None` when the file was not checked. A file that is not a valid PDF/A-3 makes the invoice not valid, and each broken PDF/A-3 rule is a finding with the layer `pdfa` (`validation.LAYER_PDFA`) and a rule id like `PDFA-6.3.2-1`.
+
 ## 0.7.0
 
 - Add `payment_accounts` to `PaymentDetails` and the `PaymentAccount` model: an invoice can list several payee bank accounts, and the first is the main account.
